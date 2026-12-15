@@ -52,58 +52,44 @@ function fish_prompt
     if test $CMD_DURATION -gt 1000
         set duration (math -s0 $CMD_DURATION / 1000)"s"
     end
-    
-    # top line
-    set_color brblack
-    echo -n "╭─ "
-    set_color normal
-    if test (id -u) -eq 0
-        set_color red
-        echo -n "root"
-    else
-        set_color green
-        echo -n (whoami)
-    end
 
+    # random bar colour (same for both bars in this prompt, new pick each time)
+    set -l bar_colors blue green cyan magenta yellow red
+    set -l bar_idx (random 1 (count $bar_colors))
+    set -l bar_color $bar_colors[$bar_idx]
+
+    # status line (dimmed, above input)
+    set_color $bar_color
+    echo -n "┃ "
+    set_color green
+    echo -n (whoami)
     set_color brblack
     echo -n " @ "
-
     set_color cyan
     echo -n (pwd | sed "s|$HOME|~|")
-    set_color brblack
-    
-    # git branch
     set -l git_branch (fish_git_prompt "%s" 2>/dev/null)
     if test -n "$git_branch"
-        set_color brblack
-        echo -n " ("
         set_color magenta
-        echo -n "⎇ :$git_branch"
-        set_color brblack
-        echo -n ")"
-    end
-    
-    if test $last_status -ne 0
-        set_color brblack
-	echo -n " ["
-        set_color red
-        echo -n "✗"
-	set_color brblack
-	echo -n "]"
+        echo -n " ·  "
+        echo -n $git_branch
     end
     if test -n "$duration"
         set_color yellow
-        echo -n " 󱎫:$duration"
+        echo -n "  $duration"
     end
-    echo ""
-    
-    # bottom line
-    set_color brblack
-    echo -n "╰──"
-    set_color --bold normal
-    echo -n " ❯ "
+    if test $last_status -ne 0
+        set_color red
+        echo -n " ✗"
+    end
     set_color normal
-	
+    echo ""
+
+    # input line (cursor lands here)
+    set_color $bar_color --bold
+    echo -n "┃ "
+    set_color brwhite --bold
+    echo -n "❯ "
+    set_color normal
 end
 
 # nvim configs
