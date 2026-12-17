@@ -3,10 +3,11 @@
   "logo": {
     "source": "/home/ar/.config/fastfetch/logo.png",
     "type": "chafa",
-    "width": 41,
+    "width": 46,
     "padding": {
       "left": 2,
-      "top": 4
+      "right": 1,
+      "top": 2
     },
     "position": "left"
   },
@@ -73,11 +74,16 @@
       "keyColor": "yellow"
     },
     {
-      "type": "gpu",
+      "type": "command",
       "key": "\u001b[38;2;154;138;79m│\u001b[22m\u001b[1m\u001b[33m 󰾲 GPU       \u001b[38;2;128;128;128m│",
-      "temp": true,
       "keyColor": "yellow",
-      "format": "{2}"
+      "text": "lspci | grep -i 'NVIDIA' | sed -n 's/.*\\[\\(.*\\)\\].*/NVIDIA \\1/p' | sed 's/ Mobile.*//'"
+    },
+    {
+      "type": "command",
+      "key": "\u001b[38;2;154;138;79m│\u001b[22m\u001b[1m\u001b[33m 󰾲 GPU       \u001b[38;2;128;128;128m│",
+      "keyColor": "yellow",
+      "text": "lspci | grep -i 'Intel' | grep -i 'VGA' | sed -n 's/.*\\[\\(.*\\)\\].*/Intel \\1/p'"
     },
     {
       "type": "bios",
