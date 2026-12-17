@@ -92,39 +92,39 @@
     },
     {
       "type": "command",
-      "key": "\u001b[38;2;154;138;79m│\u001b[22m\u001b[1m\u001b[33m  RAM       \u001b[38;2;128;128;128m│",
+      "key": "\u001b[38;2;181;118;47m│\u001b[22m\u001b[1m\u001b[38;2;255;136;0m  RAM       \u001b[38;2;128;128;128m│",
       "text": "awk 'function bar(p){n=int(p/10+0.5);s=\"\";for(i=0;i<10;i++){if(i<n){s=s (i<5?\"\\033[32m\":(i<8?\"\\033[33m\":\"\\033[31m\")) \"■\"}else{s=s \"\\033[90m-\"}};return s \"\\033[0m\"} /MemTotal:/{t=$2} /MemAvailable:/{a=$2} END{printf \"[ %s ] %.2f/%.2fG\", bar((t-a)/t*100), a*1024/1073741824, t*1024/1073741824}' /proc/meminfo",
-      "keyColor": "yellow"
+      "keyColor": "#ff8800"
     },
     {
       "type": "command",
-      "key": "\u001b[38;2;154;138;79m│\u001b[22m\u001b[1m\u001b[33m 󰓡 Swap      \u001b[38;2;128;128;128m│",
+      "key": "\u001b[38;2;181;118;47m│\u001b[22m\u001b[1m\u001b[38;2;255;136;0m 󰓡 Swap      \u001b[38;2;128;128;128m│",
       "text": "awk 'function bar(p){n=int(p/10+0.5);s=\"\";for(i=0;i<10;i++){if(i<n){s=s (i<5?\"\\033[32m\":(i<8?\"\\033[33m\":\"\\033[31m\")) \"■\"}else{s=s \"\\033[90m-\"}};return s \"\\033[0m\"} /SwapTotal:/{t=$2} /SwapFree:/{f=$2} END{printf \"[ %s ] %.2f/%.2fG\", bar((t-f)/t*100), f*1024/1073741824, t*1024/1073741824}' /proc/meminfo",
-      "keyColor": "yellow"
+      "keyColor": "#ff8800"
     },
     {
       "type": "command",
-      "key": "\u001b[38;2;154;138;79m│\u001b[22m\u001b[1m\u001b[33m 󱛟 root      \u001b[38;2;128;128;128m│",
+      "key": "\u001b[38;2;181;118;47m│\u001b[22m\u001b[1m\u001b[38;2;255;136;0m 󱛟 root      \u001b[38;2;128;128;128m│",
       "text": "stat -f --format='%f %b %S' / | awk 'function bar(p){n=int(p/10+0.5);s=\"\";for(i=0;i<10;i++){if(i<n){s=s (i<5?\"\\033[32m\":(i<8?\"\\033[33m\":\"\\033[31m\")) \"■\"}else{s=s \"\\033[90m-\"}};return s \"\\033[0m\"} {free=$1*$3; total=$2*$3; printf \"[ %s ] %.2f/%.2fG\", bar((total-free)/total*100), free/1073741824, total/1073741824}'",
-      "keyColor": "yellow"
+      "keyColor": "#ff8800"
     },
     {
       "type": "command",
-      "key": "\u001b[38;2;154;138;79m│\u001b[22m\u001b[1m\u001b[33m  stuDie    \u001b[38;2;128;128;128m│",
+      "key": "\u001b[38;2;181;118;47m│\u001b[22m\u001b[1m\u001b[38;2;255;136;0m  stuDie    \u001b[38;2;128;128;128m│",
       "text": "stat -f --format='%f %b %S' /home/stuDie | awk 'function bar(p){n=int(p/10+0.5);s=\"\";for(i=0;i<10;i++){if(i<n){s=s (i<5?\"\\033[32m\":(i<8?\"\\033[33m\":\"\\033[31m\")) \"■\"}else{s=s \"\\033[90m-\"}};return s \"\\033[0m\"} {free=$1*$3; total=$2*$3; printf \"[ %s ] %.2f/%.2fG\", bar((total-free)/total*100), free/1073741824, total/1073741824}'",
-      "keyColor": "yellow"
+      "keyColor": "#ff8800"
     },
     {
       "type": "command",
-      "key": "\u001b[38;2;154;138;79m│\u001b[22m\u001b[1m\u001b[33m  rand0m    \u001b[38;2;128;128;128m│",
+      "key": "\u001b[38;2;181;118;47m│\u001b[22m\u001b[1m\u001b[38;2;255;136;0m  rand0m    \u001b[38;2;128;128;128m│",
       "text": "stat -f --format='%f %b %S' /home/rand0m | awk 'function bar(p){n=int(p/10+0.5);s=\"\";for(i=0;i<10;i++){if(i<n){s=s (i<5?\"\\033[32m\":(i<8?\"\\033[33m\":\"\\033[31m\")) \"■\"}else{s=s \"\\033[90m-\"}};return s \"\\033[0m\"} {free=$1*$3; total=$2*$3; printf \"[ %s ] %.2f/%.2fG\", bar((total-free)/total*100), free/1073741824, total/1073741824}'",
-      "keyColor": "yellow"
+      "keyColor": "#ff8800"
     },
     {
       "type": "command",
-      "key": "\u001b[38;2;154;138;79m│\u001b[22m\u001b[1m\u001b[33m  temp0rary \u001b[38;2;128;128;128m│",
+      "key": "\u001b[38;2;181;118;47m│\u001b[22m\u001b[1m\u001b[38;2;255;136;0m  temp0rary \u001b[38;2;128;128;128m│",
       "text": "stat -f --format='%f %b %S' /home/temp0rary | awk 'function bar(p){n=int(p/10+0.5);s=\"\";for(i=0;i<10;i++){if(i<n){s=s (i<5?\"\\033[32m\":(i<8?\"\\033[33m\":\"\\033[31m\")) \"■\"}else{s=s \"\\033[90m-\"}};return s \"\\033[0m\"} {free=$1*$3; total=$2*$3; printf \"[ %s ] %.2f/%.2fG\", bar((total-free)/total*100), free/1073741824, total/1073741824}'",
-      "keyColor": "yellow"
+      "keyColor": "#ff8800"
     },
     {
       "type": "display",
