@@ -1,0 +1,11 @@
+[9c6729a9-fae2-48f3-b693-8176f6162830]
+Description=Application settings for Alacritty
+decocolor=EmeraldSmooth
+decocolorrule=2
+opacityinactiverule=2
+wmclass=alacritty Alacritty
+wmclasscomplete=true
+wmclassmatch=1
+
+[General]
+Order=9c6729a9-fae2-48f3-b693-8176f6162830
