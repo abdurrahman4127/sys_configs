@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""TEMP prototype: wrap fish in a pty and prefix command-output lines
+with a dim '┃ '. Uses OSC 133 marks from the temp fish prompt to tell
+prompt/input apart from output. Alternate-screen programs pass through.
+Usage (in a terminal):  python3 prefix-proxy.py
+"""
+import fcntl
+import os
+import pty
+import select
+import signal
+import struct
+import sys
+import termios
+import tty
+
+DIM_RGB = {
+    b"blue": (95, 135, 175), b"magenta": (138, 90, 127), b"yellow": (154, 138, 79),
+    b"green": (79, 138, 90), b"red": (166, 90, 90), b"cyan": (95, 175, 175),
+    b"white": (128, 128, 128),
+}
+DEFAULT_RGB = (128, 128, 128)
+
+
+def set_winsize(fd, rows, cols):
+    fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
+
+
+class Proxy:
+    def __init__(self):
+        self.state = "prompt"       # prompt | input | output | alt
+        self.prev_state = "prompt"
+        self.buf = b""
+        # output-line tracking:
+        self.line_started = False   # prefix+content emitted for this line
+        self.pending = b""          # leading ANSI/OSC held until 1st printable
+        self.cr_pending = False     # saw \r after content; awaiting next token
+        self.bar_rgb = DEFAULT_RGB  # dim shade of current prompt's bar colour
+
+    def _prefix(self):
+        r, g, b = self.bar_rgb
+        return b"\x1b[38;2;%d;%d;%dm\xe2\x94\x82\x1b[0m " % (r, g, b)
+
+    # -- tokeniser ------------------------------------------------------
+    def _parse_escape(self, buf, i):
+        """Return ((kind, payload), consumed) or (None, 0) if incomplete."""
+        n = len(buf)
+        if i + 1 >= n:
+            return None, 0
+        c = buf[i + 1]
+        if c == 0x5D:  # ']' OSC ... terminated by BEL or ESC\\
+            j = i + 2
+            while j < n:
+                if buf[j] == 0x07:
+                    payload = buf[i + 2:j]
+                    if payload.startswith(b"133;"):
+                        return ("osc133", payload[4:5] if len(payload) > 4 else b""), (j + 1 - i)
+                    return ("osc", payload), (j + 1 - i)
+                if buf[j] == 0x1B:
+                    if j + 1 >= n:
+                        return None, 0
+                    if buf[j + 1] == 0x5C:
+                        payload = buf[i + 2:j]
+                        if payload.startswith(b"133;"):
+                            return ("osc133", payload[4:5] if len(payload) > 4 else b""), (j + 2 - i)
+                        return ("osc", payload), (j + 2 - i)
+                    return ("osc", buf[i + 2:j]), (j - i)
+                j += 1
+            return None, 0
+        if c == 0x5B:  # '[' CSI ... final byte 0x40-0x7e
+            j = i + 2
+            while j < n:
+                if 0x40 <= buf[j] <= 0x7E:
+                    return ("csi", buf[i + 2:j + 1]), (j + 1 - i)
+                j += 1
+            return None, 0
+        return ("esc", buf[i + 1:i + 2]), 2
+
+    # -- state transitions ---------------------------------------------
+    def _on_osc133(self, code):
+        if code == b"A":
+            self.state = "prompt"
+            self.line_started = False
+            self.pending = b""
+            self.cr_pending = False
+        elif code == b"B":
+            self.state = "input"
+        elif code == b"C":
+            if self.state != "alt":
+                self.state = "output"
+                self.line_started = False
+                self.pending = b""
+                self.cr_pending = False
+        elif code.startswith(b"D"):
+            if self.state != "alt":
+                self.state = "prompt"
+
+    def _on_alt_screen(self, payload):
+        final = payload[-1:]
+        params = payload.rstrip(b"hl")
+        if params.startswith(b"?") and params[1:] in (b"1049", b"47", b"1047"):
+            if final == b"h":
+                self.prev_state = self.state
+                self.state = "alt"
+            elif final == b"l" and self.state == "alt":
+                self.state = self.prev_state
+
+    # -- main feed ------------------------------------------------------
+    def feed(self, data: bytes) -> bytes:
+        self.buf += data
+        out = b""
+        buf = self.buf
+        i = 0
+        n = len(buf)
+        while i < n:
+            b = buf[i]
+            if b == 0x1B:
+                seq, consumed = self._parse_escape(buf, i)
+                if seq is None:
+                    break
+                raw = buf[i:i + consumed]
+                i += consumed
+                kind, payload = seq
+                if kind == "osc" and payload.startswith(b"999;BAR="):
+                    name = payload[len(b"999;BAR="):].strip()
+                    if name in DIM_RGB:
+                        self.bar_rgb = DIM_RGB[name]
+                    out += raw
+                    continue
+                if kind == "osc133":
+                    if self.cr_pending and self.state == "output" and self.line_started:
+                        # \r was a redraw, not CRLF: replay it + prefix first
+                        out += b"\r" + self._prefix()
+                        self.cr_pending = False
+                        self.pending = b""
+                    out += raw
+                    self._on_osc133(payload)
+                    continue
+                if kind == "csi":
+                    self._on_alt_screen(payload)
+                if self.state == "output":
+                    if self.cr_pending:
+                        # redraw after \r: re-emit \r + prefix, then this seq
+                        out += b"\r" + self._prefix()
+                        self.cr_pending = False
+                        self.pending = b""
+                        out += raw
+                    elif not self.line_started:
+                        self.pending += raw
+                    else:
+                        out += raw
+                else:
+                    out += raw
+                continue
+            elif b == 0x0A:  # \n
+                if self.state == "output":
+                    if self.cr_pending:
+                        out += b"\r\n"  # CRLF line ending, no re-prefix
+                        self.cr_pending = False
+                    elif not self.line_started:
+                        out += self._prefix() + self.pending + b"\n"
+                    else:
+                        out += b"\n"
+                    self.line_started = False
+                    self.pending = b""
+                else:
+                    out += b"\n"
+                i += 1
+            elif b == 0x0D:  # \r
+                if self.state == "output" and self.line_started:
+                    self.cr_pending = True  # decide on next token
+                elif self.state == "output":
+                    pass  # redundant \r at line start: drop it
+                else:
+                    out += b"\r"
+                i += 1
+            else:
+                if self.state == "output":
+                    if self.cr_pending:
+                        out += b"\r" + self._prefix()
+                        self.cr_pending = False
+                        self.pending = b""
+                        out += bytes([b])
+                    elif not self.line_started:
+                        out += self._prefix() + self.pending + bytes([b])
+                        self.line_started = True
+                        self.pending = b""
+                    else:
+                        out += bytes([b])
+                else:
+                    out += bytes([b])
+                i += 1
+        self.buf = buf[i:]
+        return out
+
+
+def main():
+    cols, rows = os.get_terminal_size(1)
+    pid, master = pty.fork()
+    if pid == 0:
+        os.environ["FF_PREFIX_PROXY"] = "1"
+        os.execvp("fish", ["fish", "-i"])
+    set_winsize(master, rows, cols)
+
+    old_term = termios.tcgetattr(0)
+    tty.setraw(0)
+
+    def on_winch(sig, frame):
+        try:
+            c, r = os.get_terminal_size(1)
+            set_winsize(master, r, c)
+        except OSError:
+            pass
+
+    signal.signal(signal.SIGWINCH, on_winch)
+    proxy = Proxy()
+    status = 0
+    try:
+        while True:
+            r, _, _ = select.select([0, master], [], [])
+            if 0 in r:
+                data = os.read(0, 65536)
+                if not data:
+                    break
+                os.write(master, data)
+            if master in r:
+                try:
+                    data = os.read(master, 65536)
+                except OSError:
+                    break
+                if not data:
+                    break
+                out = proxy.feed(data)
+                if out:
+                    os.write(1, out)
+    finally:
+        termios.tcsetattr(0, termios.TCSADRAIN, old_term)
+        try:
+            _, status = os.waitpid(pid, 0)
+        except ChildProcessError:
+            pass
+    sys.exit(os.waitstatus_to_exitcode(status) or 0)
+
+
+if __name__ == "__main__":
+    main()

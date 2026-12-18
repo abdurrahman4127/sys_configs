@@ -46,21 +46,18 @@ alias push='git push origin main'
 
 
 # ----------- customized fish prompt
+set -g fish_transient_prompt 1
 function fish_prompt
+    printf '\e]133;A\a'
     set -l last_status $status
     set -l duration ""
     if test $CMD_DURATION -gt 1000
         set duration (math -s0 $CMD_DURATION / 1000)"s"
     end
-
-    # random bar colour (same for both bars in this prompt, new pick each time)
     set -l bar_colors blue green cyan magenta yellow red
     set -l bar_idx (random 1 (count $bar_colors))
     set -l bar_color $bar_colors[$bar_idx]
-
-    # status line (dimmed, above input)
-    set_color $bar_color
-    echo -n "┃ "
+    printf '\e]999;BAR=%s\a' $bar_color
     set_color green
     echo -n (whoami)
     set_color brblack
@@ -83,13 +80,22 @@ function fish_prompt
     end
     set_color normal
     echo ""
-
-    # input line (cursor lands here)
-    set_color $bar_color --bold
-    echo -n "┃ "
+    set -l marker "❯"
+    if contains -- --final-rendering $argv
+        set marker "⌵"
+    end
     set_color brwhite --bold
-    echo -n "❯ "
+    echo -n "$marker "
     set_color normal
+    printf '\e]133;B\a'
+end
+
+function fish_preexec --on-event fish_preexec
+    printf '\e]133;C\a'
+end
+
+function fish_postexec --on-event fish_postexec
+    printf '\e]133;D;%s\a' $status
 end
 
 # nvim configs
