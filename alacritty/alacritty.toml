@@ -148,6 +148,6 @@ live_config_reload = true
 working_directory = "None"
 import = ["/usr/share/alacritty/themes/nvim_dark.toml"]
 
-[shell]
+[terminal.shell]
 program = "/usr/bin/python3"
 args = ["/home/ar/.local/bin/fish-prefix-proxy.py"]
