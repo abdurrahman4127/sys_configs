@@ -35,6 +35,7 @@ class Proxy:
         self.line_started = False   # prefix+content emitted for this line
         self.pending = b""          # leading ANSI/OSC held until 1st printable
         self.cr_pending = False     # saw \r after content; awaiting next token
+        self.rewrite_line = False   # current line entered via cursor-up/down rewrite
         self.bar_rgb = DEFAULT_RGB  # dim shade of current prompt's bar colour
 
     def _prefix(self):
@@ -130,18 +131,32 @@ class Proxy:
                 if kind == "osc133":
                     if self.cr_pending and self.state == "output" and self.line_started:
                         # \r was a redraw, not CRLF: replay it + prefix first
-                        out += b"\r" + self._prefix()
+                        out += b"\r" + self._prefix() + b"\x1b[K"
                         self.cr_pending = False
                         self.pending = b""
                     out += raw
                     self._on_osc133(payload)
+                    if payload[:1] in (b"A", b"C", b"D"):
+                        self.rewrite_line = False
                     continue
                 if kind == "csi":
                     self._on_alt_screen(payload)
+                    if self.state == "output" and payload[-1:] in (b"F", b"E"):
+                        # cursor to beginning of line up/down (e.g. pacman
+                        # rewriting lines): forward the move now, then treat
+                        # as a fresh line start so the next printable gets
+                        # the prefix re-emitted on that line.
+                        out += self.pending
+                        self.pending = b""
+                        self.cr_pending = False
+                        out += raw
+                        self.line_started = False
+                        self.rewrite_line = True
+                        continue
                 if self.state == "output":
                     if self.cr_pending:
                         # redraw after \r: re-emit \r + prefix, then this seq
-                        out += b"\r" + self._prefix()
+                        out += b"\r" + self._prefix() + b"\x1b[K"
                         self.cr_pending = False
                         self.pending = b""
                         out += raw
@@ -162,6 +177,7 @@ class Proxy:
                     else:
                         out += b"\n"
                     self.line_started = False
+                    self.rewrite_line = False
                     self.pending = b""
                 else:
                     out += b"\n"
@@ -177,13 +193,21 @@ class Proxy:
             else:
                 if self.state == "output":
                     if self.cr_pending:
-                        out += b"\r" + self._prefix()
+                        out += b"\r" + self._prefix() + b"\x1b[K"
                         self.cr_pending = False
                         self.pending = b""
-                        out += bytes([b])
+                        if b != 0x20:
+                            out += bytes([b])
                     elif not self.line_started:
-                        out += self._prefix() + self.pending + bytes([b])
+                        if b == 0x20:
+                            # prefix supplies the single space after the bar;
+                            # drop the line's own first leading space so all
+                            # lines align at bar + one space
+                            out += self._prefix() + self.pending
+                        else:
+                            out += self._prefix() + self.pending + bytes([b])
                         self.line_started = True
+                        self.rewrite_line = False
                         self.pending = b""
                     else:
                         out += bytes([b])
