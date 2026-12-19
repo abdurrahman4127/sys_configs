@@ -27,7 +27,8 @@ def set_winsize(fd, rows, cols):
 
 
 class Proxy:
-    def __init__(self):
+    def __init__(self, on_alt_change=None):
+        self.on_alt_change = on_alt_change
         self.state = "prompt"       # prompt | input | output | alt
         self.prev_state = "prompt"
         self.buf = b""
@@ -100,11 +101,15 @@ class Proxy:
         final = payload[-1:]
         params = payload.rstrip(b"hl")
         if params.startswith(b"?") and params[1:] in (b"1049", b"47", b"1047"):
-            if final == b"h":
+            if final == b"h" and self.state != "alt":
                 self.prev_state = self.state
                 self.state = "alt"
+                if self.on_alt_change:
+                    self.on_alt_change(True)
             elif final == b"l" and self.state == "alt":
                 self.state = self.prev_state
+                if self.on_alt_change:
+                    self.on_alt_change(False)
 
     # -- main feed ------------------------------------------------------
     def feed(self, data: bytes) -> bytes:
@@ -173,9 +178,12 @@ class Proxy:
                         out += b"\r\n"  # CRLF line ending, no re-prefix
                         self.cr_pending = False
                     elif not self.line_started:
-                        out += self._prefix() + self.pending + b"\n"
+                        # CRLF, not bare LF: the outer tty is in raw mode
+                        # (no ONLCR), so a bare LF keeps the cursor column
+                        # (after the prefix) and indents the next line's bar.
+                        out += self._prefix() + self.pending + b"\r\n"
                     else:
-                        out += b"\n"
+                        out += b"\r\n"
                     self.line_started = False
                     self.rewrite_line = False
                     self.pending = b""
@@ -224,7 +232,23 @@ def main():
     if pid == 0:
         os.environ["FF_PREFIX_PROXY"] = "1"
         os.execvp("fish", ["fish", "-i"])
-    set_winsize(master, rows, cols)
+    # Autofit: the bar prefix ("| " glyph + space = 2 cells) is only
+    # emitted in normal (non-alt-screen) mode, so give inner programs
+    # cols-2 there -- full-width progress lines (e.g. pacman's, drawn
+    # edge-to-edge) then fit exactly once the prefix is added, instead
+    # of wrapping their last chars onto the next row and corrupting
+    # cursor-up/down rewrites. Alt-screen TUIs get the full outer width.
+    size_state = {"cols": cols, "rows": rows, "alt": False}
+
+    def apply_size():
+        c = size_state["cols"] if size_state["alt"] else max(1, size_state["cols"] - 2)
+        set_winsize(master, size_state["rows"], c)
+
+    def on_alt_change(is_alt):
+        size_state["alt"] = is_alt
+        apply_size()
+
+    apply_size()
 
     old_term = termios.tcgetattr(0)
     tty.setraw(0)
@@ -232,12 +256,13 @@ def main():
     def on_winch(sig, frame):
         try:
             c, r = os.get_terminal_size(1)
-            set_winsize(master, r, c)
+            size_state["cols"], size_state["rows"] = c, r
+            apply_size()
         except OSError:
             pass
 
     signal.signal(signal.SIGWINCH, on_winch)
-    proxy = Proxy()
+    proxy = Proxy(on_alt_change)
     status = 0
     try:
         while True:
