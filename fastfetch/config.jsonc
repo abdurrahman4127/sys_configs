@@ -5,8 +5,8 @@
     "type": "chafa",
     "width": 46,
     "padding": {
-      "left": 2,
-      "right": 1,
+      "left": 1,
+      "right": 0,
       "top": 2
     },
     "position": "left"
