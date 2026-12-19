@@ -1,0 +1,2 @@
+#!/bin/sh
+exec env LD_LIBRARY_PATH="/home/ar/.local/opt/inotify-tools/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" /home/ar/.local/opt/inotify-tools/bin/inotifywait "$@"

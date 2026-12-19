@@ -1,0 +1,15 @@
+[Unit]
+Description=TorrentSync watcher (symlink new top-level torrent folders into ~/torrents)
+After=default.target
+
+[Service]
+Type=simple
+ExecStart=/home/ar/sys_configs/torrentsync/torrentsync.sh --watch --interval 300
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/bin:/bin:/home/ar/.local/bin
+Restart=always
+RestartSec=5
+KillMode=control-group
+TimeoutStopSec=10
+
+[Install]
+WantedBy=default.target

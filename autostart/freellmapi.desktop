@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=FreeLLMAPI
+Comment=Start the FreeLLMAPI router at login
+Exec=/home/ar/.local/bin/freellmapi-launch.sh
+Icon=applications-internet
+Terminal=false
+X-GNOME-Autostart-enabled=true

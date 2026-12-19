@@ -1,0 +1,11 @@
+[Unit]
+Description=Periodically ensure Android phone storage is mounted via KDE Connect
+
+[Timer]
+OnStartupSec=2min
+OnUnitActiveSec=10min
+Persistent=true
+Unit=kdeconnect-phone-mount.service
+
+[Install]
+WantedBy=timers.target

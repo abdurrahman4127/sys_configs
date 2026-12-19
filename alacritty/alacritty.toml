@@ -26,7 +26,7 @@ history = 10000
 multiplier = 3
 
 [font]
-size = 12
+size = 13
 
 [font.normal]
 #family = "monospace"
@@ -146,7 +146,7 @@ action = "ResetFontSize"
 [general]
 live_config_reload = true
 working_directory = "None"
-import = ["/usr/share/alacritty/themes/nvim_dark.toml"]
+import = ["/usr/share/alacritty/themes/modus_vivendi.toml"]
 
 [terminal.shell]
 program = "/usr/bin/python3"

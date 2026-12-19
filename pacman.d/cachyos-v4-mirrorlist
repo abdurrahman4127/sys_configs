@@ -1,70 +1,80 @@
-######################################################
-####                                              ####
-####        CachyOS Repository Mirrorlist         ####
-####                                              ####
-######################################################
-## CDN77 (World Wide Datacenters)
-Server = https://cdn77.cachyos.org/repo/$arch_v4/$repo
-## Rerouted to mirror
-# Server = https://cdn.cachyos.org/repo/$arch_v4/$repo
-## Germany, disabled due Netcup issues:
-## : OpenSSL SSL_read: SSL_ERROR_SYSCALL, errno 0"
-# Server = https://mirror.cachyos.org/repo/$arch_v4/$repo
-## USA Mirror much thanks to corpdecker!
+# STARTED AT: 2026-12-15 10:01:56.504000538 +06:00
+# VERSION: 0.36.0
+# ARGS: rate-mirrors --save /tmp/tmp.4yxbfMBZtc cachyos
+# FETCHED MIRRORS: 24
+# MIRRORS LEFT AFTER FILTERING: 24
+# STAGE 1: PROBING 11 COUNTRIES...
+# [KR] SpeedTestResult { speed: 148.3 KB/s; elapsed: 1.00s; connection_time: 366ms }
+# [NO] SpeedTestResult { speed: 179.7 KB/s; elapsed: 1.00s; connection_time: 954ms }
+# [US] TOO FEW BYTES LOADED https://mirrors.lansing2600.org/cachyos/repo/
+# [RU] TOO FEW BYTES LOADED https://mirror.jura12.ru/repo/
+# [CN] TOO FEW BYTES LOADED https://mirrors.ustc.edu.cn/cachyos/repo/
+# [AT] SpeedTestResult { speed: 392.8 KB/s; elapsed: 1.00s; connection_time: 1.10s }
+# [FI] TOO FEW BYTES LOADED https://cachyos.doridian.net/repo/
+# [IT] SpeedTestResult { speed: 73.6 KB/s; elapsed: 1.00s; connection_time: 1.10s }
+# [SE] TOO FEW BYTES LOADED https://mirror.zyner.org/cachyos/repo/
+# [NL] SpeedTestResult { speed: 97.8 KB/s; elapsed: 1.00s; connection_time: 1.13s }
+# [HU] SpeedTestResult { speed: 641.8 KB/s; elapsed: 1.00s; connection_time: 1.42s }
+# [KR] SpeedTestResult { speed: 3.0 MB/s; elapsed: 1.00s; connection_time: 890ms }
+# [US] SpeedTestResult { speed: 196.4 KB/s; elapsed: 1.00s; connection_time: 1.39s }
+# [RU] SpeedTestResult { speed: 147.0 KB/s; elapsed: 1.00s; connection_time: 1.42s }
+# STAGE 1: 8/11 COUNTRIES SUCCEEDED
+# 
+# STAGE 2: DEEPENING IT + NEIGHBORS: US, KR
+# [KR] SpeedTestResult { speed: 448.0 KB/s; elapsed: 1.00s; connection_time: 648ms }
+# [US] SpeedTestResult { speed: 151.9 KB/s; elapsed: 1.00s; connection_time: 1.01s }
+# [US] SpeedTestResult { speed: 433.7 KB/s; elapsed: 1.00s; connection_time: 1.48s }
+# [IT] SpeedTestResult { speed: 80.4 KB/s; elapsed: 1.00s; connection_time: 1.50s }
+# 
+# TESTING UNLABELED MIRRORS
+# SpeedTestResult { speed: 523.6 KB/s; elapsed: 1.00s; connection_time: 70ms }
+# SpeedTestResult { speed: 4.1 MB/s; elapsed: 1.00s; connection_time: 102ms }
+# SpeedTestResult { speed: 3.1 MB/s; elapsed: 1.00s; connection_time: 355ms }
+# SpeedTestResult { speed: 196.4 KB/s; elapsed: 1.00s; connection_time: 477ms }
+# SpeedTestResult { speed: 88.4 KB/s; elapsed: 1.00s; connection_time: 1.35s }
+# FAILED TO CONNECT TO https://cdn77.cachyos.org/repo/x86_64/cachyos/cachyos.files
+# 
+# RE-TESTING TOP MIRRORS
+# SpeedTestResult { speed: 7.4 MB/s; elapsed: 875ms; connection_time: 61ms }
+# SpeedTestResult { speed: 7.2 MB/s; elapsed: 905ms; connection_time: 270ms }
+# [KR] SpeedTestResult { speed: 2.7 MB/s; elapsed: 1.00s; connection_time: 634ms }
+# [HU] SpeedTestResult { speed: 838.4 KB/s; elapsed: 1.00s; connection_time: 1.11s }
+# SpeedTestResult { speed: 539.1 KB/s; elapsed: 1.00s; connection_time: 273ms }
+# ==== RESULTS ====
+#   1. SpeedTestResult { speed: 7.4 MB/s; elapsed: 875ms; connection_time: 61ms } -> https://mirrors.logal.dev/cachyos/repo/
+#   2. SpeedTestResult { speed: 7.2 MB/s; elapsed: 905ms; connection_time: 270ms } -> https://mirror.krfoss.org/cachyos/repo/
+#   3. [KR] SpeedTestResult { speed: 2.7 MB/s; elapsed: 1.00s; connection_time: 634ms } -> https://mirror.pileus.kr/cachyos/repo/
+#   4. [HU] SpeedTestResult { speed: 838.4 KB/s; elapsed: 1.00s; connection_time: 1.11s } -> https://mirror.bali0531.hu/repo/
+#   5. SpeedTestResult { speed: 539.1 KB/s; elapsed: 1.00s; connection_time: 273ms } -> https://mirror5.krfoss.org/cachyos/repo/
+#   6. [KR] SpeedTestResult { speed: 448.0 KB/s; elapsed: 1.00s; connection_time: 648ms } -> https://mirror2.keiminem.com/cachyos/repo/
+#   7. [US] SpeedTestResult { speed: 433.7 KB/s; elapsed: 1.00s; connection_time: 1.48s } -> https://us.cachyos.org/repo/
+#   8. [AT] SpeedTestResult { speed: 392.8 KB/s; elapsed: 1.00s; connection_time: 1.10s } -> https://at.cachyos.org/repo/
+#   9. SpeedTestResult { speed: 196.4 KB/s; elapsed: 1.00s; connection_time: 477ms } -> https://mirror6.krfoss.org/cachyos/repo/
+#  10. [US] SpeedTestResult { speed: 196.4 KB/s; elapsed: 1.00s; connection_time: 1.39s } -> https://us-mnz.soulharsh007.dev/cachyos/repo/
+#  11. [NO] SpeedTestResult { speed: 179.7 KB/s; elapsed: 1.00s; connection_time: 954ms } -> https://no.mirror.cx/cachyos/repo/
+#  12. [US] SpeedTestResult { speed: 151.9 KB/s; elapsed: 1.00s; connection_time: 1.01s } -> https://mirror.lug.umbc.edu/cachyos/repo/
+#  13. [KR] SpeedTestResult { speed: 148.3 KB/s; elapsed: 1.00s; connection_time: 366ms } -> https://mirror.keiminem.com/cachyos/repo/
+#  14. [RU] SpeedTestResult { speed: 147.0 KB/s; elapsed: 1.00s; connection_time: 1.42s } -> https://wan.metrosg.ru/cachyos/repo/
+#  15. [NL] SpeedTestResult { speed: 97.8 KB/s; elapsed: 1.00s; connection_time: 1.13s } -> https://nl.mirror.cx/cachyos/repo/
+#  16. SpeedTestResult { speed: 88.4 KB/s; elapsed: 1.00s; connection_time: 1.35s } -> https://cdn.lansing2600.org/cachyos/repo/
+#  17. [IT] SpeedTestResult { speed: 80.4 KB/s; elapsed: 1.00s; connection_time: 1.50s } -> https://cachyos-mirror.m1k.cloud/repo/
+#  18. [IT] SpeedTestResult { speed: 73.6 KB/s; elapsed: 1.00s; connection_time: 1.10s } -> https://cachyos.next-works.it/repo/
+# FINISHED AT: 2026-12-15 10:02:15.193797912 +06:00 (18.69s)
+Server = https://mirrors.logal.dev/cachyos/repo/$arch_v4/$repo
+Server = https://mirror.krfoss.org/cachyos/repo/$arch_v4/$repo
+Server = https://mirror.pileus.kr/cachyos/repo/$arch_v4/$repo
+Server = https://mirror.bali0531.hu/repo/$arch_v4/$repo
+Server = https://mirror5.krfoss.org/cachyos/repo/$arch_v4/$repo
+Server = https://mirror2.keiminem.com/cachyos/repo/$arch_v4/$repo
 Server = https://us.cachyos.org/repo/$arch_v4/$repo
-## India Mirror much thanks to https://github.com/albonycal
-## Disabled due issues at installation
-## Server = https://mirror.albony.xyz/cachylinux/repo/$arch_v4/$repo
-## France Mirror much thanks to Antoine Viallon (aviallon)
-Server = https://mirror.lesviallon.fr/cachy/repo/$arch_v4/$repo
-## Russia Mirror # Removed till sync issue is resolved
-# Server = https://mirror.truenetwork.ru/cachy/repo/$arch_v4/$repo
-## Norway Mirror much thanks to QuadFeed
-# Server = https://mirror.fast0ne.com/repo/$arch_v4/$repo
-## Norway,Netherlands,Canada Mirror much thanks to innoix
-Server = https://no.mirror.cx/cachyos/repo/$arch_v4/$repo
-Server = https://nl.mirror.cx/cachyos/repo/$arch_v4/$repo
-Server = https://ca.mirror.cx/cachyos/repo/$arch_v4/$repo
-## Sweden Mirror much thanks to Zyner!
-Server = https://mirror.zyner.org/mirror/cachyos/repo/$arch_v4/$repo
-## South Korea much thanks to Mihate Hiura!
-# Server = https://mirror.funami.tech/cachy/repo/$arch_v4/$repo
-## Austria Mirror much thanks to Soulharsh!
 Server = https://at.cachyos.org/repo/$arch_v4/$repo
-## Germany Mirror much thanks to Soulharsh!
-## Server = https://de-nue.soulharsh007.dev/cachyos/repo/$arch_v4/$repo
-## Germany Mirror much thanks to MergedEyes!
-Server = https://mirror.mergedcloud.de/cachyos/repo/$arch_v4/$repo
-## USA Mirror much thanks to Soulharsh!
+Server = https://mirror6.krfoss.org/cachyos/repo/$arch_v4/$repo
 Server = https://us-mnz.soulharsh007.dev/cachyos/repo/$arch_v4/$repo
-## USA Mirror & CDN mirror provided by Lansing 2600 in Lansing, MI, USA
-Server = https://mirrors.lansing2600.org/cachyos/repo/$arch_v4/$repo
-Server = https://cdn.lansing2600.org/cachyos/repo/$arch_v4/$repo
-## China Mirror 10GBs much thanks to eScience Center, Nanjing University!
-Server = https://mirror.nju.edu.cn/cachyos/repo/$arch_v4/$repo
-## China Mirror much thanks to University of Science and Technology of China!
-Server = https://mirrors.ustc.edu.cn/cachyos/repo/$arch_v4/$repo
-## Hong Kong Mirror much thanks to Saren!
-# Server = https://cachy-mirror.wtako.net/repo/$arch_v4/$repo
-## Quebec, Canada Mirror from All Things Linux
-Server = https://mirror.allthingslinux.org/cachyos/repo/$arch_v4/$repo
-## Italy Mirror much thanks to NextWorks!
-Server = https://cachyos.next-works.it/repo/$arch_v4/$repo
-## Italy Mirror much thanks to ironashram!
-Server = https://cachyos-mirror.m1k.cloud/repo/$arch_v4/$repo
-## Bangladesh 10 GBs much thanks to Limda!
-Server = https://mirror.limda.net/cachy/repo/$arch_v4/$repo
-## Finland Mirror much thanks to doridian!
-Server = https://cachyos.doridian.net/repo/$arch_v4/$repo
-## Switzerland Mirror much thanks to Fabian!
-Server = https://mirror.hb9hil.org/cachyos/repo/$arch_v4/$repo
-## Russia Mirror from Yandex
-# Server = https://mirror.yandex.ru/cachyos/repo/$arch_v4/$repo
-## Russia Mirror much thanks to quinowell and haku.host
-Server = https://archlinux.gay/cachy/repo/$arch_v4/$repo
-## Russia Mirror much thanks to jura12
-Server = https://mirror.jura12.ru/repo/$arch_v4/$repo
-## Russia Mirror much thanks to cachy-arch.ru
-Server = https://mirror.cachy-arch.ru/cachyos/repo/$arch_v4/$repo
-## Russia Mirror much thanks to wan666 from metrosg.ru
+Server = https://no.mirror.cx/cachyos/repo/$arch_v4/$repo
+Server = https://mirror.lug.umbc.edu/cachyos/repo/$arch_v4/$repo
+Server = https://mirror.keiminem.com/cachyos/repo/$arch_v4/$repo
 Server = https://wan.metrosg.ru/cachyos/repo/$arch_v4/$repo
+Server = https://nl.mirror.cx/cachyos/repo/$arch_v4/$repo
+Server = https://cdn.lansing2600.org/cachyos/repo/$arch_v4/$repo
+Server = https://cachyos-mirror.m1k.cloud/repo/$arch_v4/$repo
+Server = https://cachyos.next-works.it/repo/$arch_v4/$repo

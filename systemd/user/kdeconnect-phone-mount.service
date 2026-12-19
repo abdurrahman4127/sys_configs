@@ -1,0 +1,11 @@
+[Unit]
+Description=Mount Android phone storage via KDE Connect (sshfs)
+After=graphical-session.target network-online.target
+Wants=graphical-session.target network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/home/ar/.local/bin/kdeconnect-mount-phone.sh
+
+[Install]
+WantedBy=default.target
