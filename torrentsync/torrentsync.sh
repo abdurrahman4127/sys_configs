@@ -6,7 +6,6 @@ set -u
 sources=(
     "/home/rand0m"
     "/home/temp0rary"
-    "/home/stuDie/sub-torrents"
 )
 
 # Fixed target directory
