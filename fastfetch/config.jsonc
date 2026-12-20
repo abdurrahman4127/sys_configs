@@ -3,7 +3,7 @@
   "logo": {
     "source": "/home/ar/.config/fastfetch/logo.png",
     "type": "chafa",
-    "width": 45,
+    "width": 44,
     "padding": {
       "left": 1,
       "right": 0,
@@ -12,7 +12,7 @@
     "position": "left"
   },
   "display": {
-    "separator": " ",
+    "separator": "  ",
     "color": {
       "keys": "magenta"
     },
