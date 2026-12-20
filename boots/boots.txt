@@ -1,6 +1,5 @@
 sudo pacman -S ntfs-3g
 sudo mkdir -p /mnt/sdb1 /mnt/sdb2 /mnt/sdb3
-sudo mount -t ntfs-3g /dev/sdb3 /home/temp0rary/
 sudo mount -t ntfs-3g /dev/sdb1 /home/stuDie
 sudo mount -t ntfs-3g /dev/sdb2 /home/rand0m/
 sudo mount -t ntfs-3g /dev/sdb2 /home
@@ -28,4 +27,3 @@ tmpfs                                     /tmp           tmpfs   defaults,noatim
 # drives' UUID:
 UUID=7E86CAAE86CA65ED /mnt/stuDie    ntfs-3g defaults,nofail 0 0
 UUID=2CBCB5BEBCB5833E /mnt/rand0m   ntfs-3g defaults,nofail 0 0
-UUID=5E4012C44012A2B7 /mnt/temp0rary ntfs-3g defaults,nofail 0 0

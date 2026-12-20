@@ -12,7 +12,7 @@ import sys
 
 WL = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")),
                   "mpv", "watch_later")
-ROOTS = ["/home/ar/torrents", "/home/temp0rary", "/home/rand0m", "/home/stuDie/sub-torrents"]
+ROOTS = ["/home/ar/torrents", "/home/rand0m"]
 EXTS = {".mkv", ".mp4", ".avi", ".m4v", ".mov", ".ts", ".webm", ".wmv", ".flv"}
 DRY = "-n" in sys.argv or "--dry-run" in sys.argv
 

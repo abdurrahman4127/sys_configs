@@ -43,7 +43,7 @@ triggers `realpath()`), and otherwise **never resolves symlinks**. Consequences:
 
 | Route to the same file | watch-later key |
 |---|---|
-| `/home/temp0rary/[x] VisionQuest.S01/E02.mkv` | `07FC8BA5…` |
+| `/home/rand0m/[x] VisionQuest.S01/E02.mkv` | `07FC8BA5…` |
 | `/home/ar/torrents/[x] VisionQuest.S01/E02.mkv` (symlink) | `F89A14E0…` |
 | same file after a folder rename | a third key |
 | same file copied to another disk | a fourth key |
@@ -229,7 +229,7 @@ journalctl --user -u mpv-wl-prune.service
 * **Filename collisions.** Two different files with the same basename share one position.
   Measured 0 collisions in the current library. Re-check after adding large batches:
   ```bash
-  find /home/ar/torrents /home/temp0rary /home/rand0m /home/stuDie -type f \
+  find /home/ar/torrents /home/rand0m -type f \
        \( -name '*.mkv' -o -name '*.mp4' \) -printf '%f\n' | sort | uniq -d
   ```
 * **Directory-mode resume is gone.** With filename-only keys mpv no longer writes redirect

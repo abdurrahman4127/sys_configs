@@ -5,7 +5,6 @@ set -u
 # Fixed source directories
 sources=(
     "/home/rand0m"
-    "/home/temp0rary"
 )
 
 # Fixed target directory

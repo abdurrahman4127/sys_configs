@@ -16,4 +16,3 @@ UUID=421e376c-698c-4edc-8ebb-0b1077f4ca2b /var/log       btrfs   subvol=/@log,de
 tmpfs                                     /tmp           tmpfs   defaults,noatime,mode=1777 0 0
 
 UUID=2CBCB5BEBCB5833E /home/rand0m   ntfs-3g defaults,nofail 0 0
-UUID=5E4012C44012A2B7 /home/temp0rary ntfs-3g defaults,nofail 0 0
