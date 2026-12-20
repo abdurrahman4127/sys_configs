@@ -18,7 +18,11 @@ alias push='git push origin main'
 alias w='whereis'
 alias sdn='poweroff'
 alias zzz='poweroff'
-alias ff='fastfetch'
+# ff: fastfetch with one extra space after the box, so the output keeps
+# its spacing when the prefix proxy adds the left bar.
+function ff
+    fastfetch --separator '   ' --logo-width 43
+end
 alias cpy='xclip -selection clipboard'
 # alias gpu='__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia '
 alias cat='bat'
