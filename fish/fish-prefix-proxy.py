@@ -4,6 +4,7 @@ with a dim '┃ '. Uses OSC 133 marks from the temp fish prompt to tell
 prompt/input apart from output. Alternate-screen programs pass through.
 Usage (in a terminal):  python3 prefix-proxy.py
 """
+import ctypes
 import fcntl
 import os
 import pty
@@ -146,6 +147,14 @@ class Proxy:
                     continue
                 if kind == "csi":
                     self._on_alt_screen(payload)
+                    if payload[-1:] in (b"t", b"n", b"c"):
+                        # Terminal queries (e.g. CSI 14t pixel-size request used by
+                        # fastfetch's chafa logo) must reach the outer terminal right
+                        # away even before the line's first printable character.
+                        # Holding them in `pending` makes the program time out and
+                        # fall back (fastfetch -> built-in CachyOS ASCII logo).
+                        out += raw
+                        continue
                     if self.state == "output" and payload[-1:] in (b"F", b"E"):
                         # cursor to beginning of line up/down (e.g. pacman
                         # rewriting lines): forward the move now, then treat
@@ -227,6 +236,12 @@ class Proxy:
 
 
 def main():
+    # Name the proxy like a shell script so process-based terminal
+    # detectors (e.g. fastfetch) skip it and find the real terminal.
+    try:
+        ctypes.CDLL(None).prctl(15, ctypes.c_char_p(b"fish-proxy.sh"), 0, 0, 0)
+    except Exception:
+        pass
     cols, rows = os.get_terminal_size(1)
     pid, master = pty.fork()
     if pid == 0:
