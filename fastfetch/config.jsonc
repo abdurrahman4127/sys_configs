@@ -3,7 +3,7 @@
   "logo": {
     "source": "/home/ar/.config/fastfetch/logo.png",
     "type": "chafa",
-    "width": 44,
+    "width": 45,
     "padding": {
       "left": 1,
       "right": 0,
@@ -12,7 +12,7 @@
     "position": "left"
   },
   "display": {
-    "separator": "  ",
+    "separator": "   ",
     "color": {
       "keys": "magenta"
     },
@@ -144,7 +144,7 @@
     {
       "type": "command",
       "key": "\u001b[38;2;166;90;90m│\u001b[22m\u001b[1m\u001b[31m 󰁹 Battery   \u001b[38;2;128;128;128m│",
-      "text": "awk 'BEGIN{getline cap<\"/sys/class/power_supply/BAT0/capacity\"; getline st<\"/sys/class/power_supply/BAT0/status\"; n=int(cap/10+0.5); s=\"\"; for(i=0;i<10;i++){if(i<n){s=s (i<2?\"\\033[91m\":(i<5?\"\\033[93m\":\"\\033[32m\")) \"■\"}else{s=s \"\\033[90m-\"}}; if(st==\"Discharging\")st=\"Discharged\"; printf \"[ %s\\033[0m ] %s%% %s\", s, cap, st}'",
+      "text": "awk 'BEGIN{getline cap<\"/sys/class/power_supply/BAT0/capacity\"; getline st<\"/sys/class/power_supply/BAT0/status\"; n=int(cap/10+0.5); s=\"\"; for(i=0;i<10;i++){if(i<n){s=s (i<2?\"\\033[91m\":(i<5?\"\\033[93m\":\"\\033[32m\")) \"■\"}else{s=s \"\\033[90m-\"}}; if(st==\"Discharging\")st=\"Discharged\";else if(st==\"Not charging\")st=(cap>=100?\"Full\":\"Charging\");else if(st!=\"Charging\"&&st!=\"Full\")st=(cap>=100?\"Full\":\"Charging\"); printf \"[ %s\\033[0m ] %s%% %s\", s, cap, st}'",
       "keyColor": "red"
     },
     {
