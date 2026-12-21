@@ -3,8 +3,12 @@
 set -u
 
 # Fixed source directories
+# Only sub-torrent is linked now (partitions merged): each torrent folder
+# inside /home/rand0m/sub-torrent gets its own link in /home/ar/torrents.
+# Other rand0m top-level dirs (books2read, research) are not torrents and
+# must not be linked into the target.
 sources=(
-    "/home/rand0m"
+    "/home/rand0m/sub-torrent"
 )
 
 # Fixed target directory
