@@ -134,7 +134,7 @@
       "type": "command",
       "key": "\u001b[38;2;128;128;128m│\u001b[22m\u001b[1m\u001b[37m  WiFi      \u001b[38;2;128;128;128m│",
       "keyColor": "white",
-      "text": "i=$(ls /sys/class/net | grep -E '^wl' | head -1); iw dev \"$i\" link 2>/dev/null | awk '/SSID:/{s=\"\"; for(i=2;i<=NF;i++){if(i>2)s=s\" \"; s=s$i}} /signal:/{dbm=$2} END{if(s==\"\"){print \"Not connected\"}else{p=2*(dbm+100); if(p>100)p=100; if(p<0)p=0; n=int(p/10+0.5); b=\"\"; for(i=0;i<10;i++){if(i<n){b=b (i<2?\"\\033[91m\":(i<5?\"\\033[93m\":\"\\033[32m\")) \"■\"}else{b=b \"\\033[90m-\"}}; printf \"%s [ %s\\033[0m ] %d%%\", s, b, p}}'"
+      "text": "i=$(ls /sys/class/net | grep -E '^wl' | head -1); iw dev \"$i\" link 2>/dev/null | awk '/SSID:/{s=\"\"; for(i=2;i<=NF;i++){if(i>2)s=s\" \"; s=s$i}} /signal:/{dbm=$2} END{if(s==\"\"){print \"Not connected\"}else{p=2*(dbm+100); if(p>100)p=100; if(p<0)p=0; n=int(p/10+0.5); b=\"\"; for(i=0;i<10;i++){if(i<n){b=b (i<2?\"\\033[91m\":(i<5?\"\\033[93m\":\"\\033[32m\")) \"■\"}else{b=b \"\\033[90m-\"}}; printf \"[ %s\\033[0m ] %s\", b, s}}'"
     },
     {
       "type": "bluetooth",
