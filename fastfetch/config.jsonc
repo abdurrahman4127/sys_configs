@@ -12,7 +12,7 @@
     "position": "left"
   },
   "display": {
-    "separator": "   ",
+    "separator": "    ",
     "color": {
       "keys": "magenta"
     },
