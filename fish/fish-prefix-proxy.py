@@ -39,10 +39,68 @@ class Proxy:
         self.cr_pending = False     # saw \r after content; awaiting next token
         self.rewrite_line = False   # current line entered via cursor-up/down rewrite
         self.bar_rgb = DEFAULT_RGB  # dim shade of current prompt's bar colour
+        self.head = b""             # held line-start bytes awaiting finishing check
+        self.head_done = False      # line-start decision already made for this line
+        self.head_escapes = []      # (pos, raw) escapes seen while head is held
+
+    # paccache ends with "==> finished: ..."; render it as a green tick.
+    _FINISHED_PREFIX = b"==> finished"
+    _FINISHED_TICK = b"\x1b[1;32m[\xe2\x9c\x93]\x1b[m\x1b[1m finished"
 
     def _prefix(self):
         r, g, b = self.bar_rgb
         return b"\x1b[38;2;%d;%d;%dm\xe2\x94\x82\x1b[0m " % (r, g, b)
+
+    def _flush_head(self):
+        """Emit held line-start bytes as ordinary line content, replaying
+        any escapes recorded mid-head at their original positions."""
+        if not self.head:
+            return b""
+        out = self._prefix() + self.pending
+        pos = 0
+        for p, raw in self.head_escapes:
+            out += self.head[pos:p] + raw
+            pos = p
+        out += self.head[pos:]
+        self.head = b""
+        self.head_escapes = []
+        self.head_done = True
+        self.pending = b""
+        self.line_started = True
+        self.rewrite_line = False
+        return out
+
+    def _feed_head(self, ch):
+        """Hold the first bytes of a line until the '==> finished' check
+        decides: transform on match, flush verbatim on mismatch."""
+        self.head += ch
+        if self._FINISHED_PREFIX.startswith(self.head):
+            if self.head != self._FINISHED_PREFIX:
+                return b""
+            self.head = b""
+            self.head_escapes = []
+            self.head_done = True
+            self.pending = b""
+            self.line_started = True
+            self.rewrite_line = False
+            return self._prefix() + self._FINISHED_TICK
+        head, self.head = self.head, b""
+        escapes, self.head_escapes = self.head_escapes, []
+        self.head_done = True
+        self.line_started = True
+        self.rewrite_line = False
+        if head[:1] == b" ":
+            # first-space drop, as in the normal line-start path
+            out = self._prefix() + self.pending + head[1:]
+        else:
+            out = self._prefix() + self.pending
+            pos = 0
+            for p, raw in escapes:
+                out += head[pos:p] + raw
+                pos = p
+            out += head[pos:]
+        self.pending = b""
+        return out
 
     # -- tokeniser ------------------------------------------------------
     def _parse_escape(self, buf, i):
@@ -86,6 +144,9 @@ class Proxy:
             self.line_started = False
             self.pending = b""
             self.cr_pending = False
+            self.head = b""
+            self.head_escapes = []
+            self.head_done = False
         elif code == b"B":
             self.state = "input"
         elif code == b"C":
@@ -94,6 +155,9 @@ class Proxy:
                 self.line_started = False
                 self.pending = b""
                 self.cr_pending = False
+                self.head = b""
+                self.head_escapes = []
+                self.head_done = False
         elif code.startswith(b"D"):
             if self.state != "alt":
                 self.state = "prompt"
@@ -135,6 +199,8 @@ class Proxy:
                     out += raw
                     continue
                 if kind == "osc133":
+                    if self.head:
+                        out += self._flush_head()
                     if self.cr_pending and self.state == "output" and self.line_started:
                         # \r was a redraw, not CRLF: replay it + prefix first
                         out += b"\r" + self._prefix() + b"\x1b[K"
@@ -146,6 +212,8 @@ class Proxy:
                         self.rewrite_line = False
                     continue
                 if kind == "csi":
+                    if self.head and payload[-1:] not in (b"t", b"n", b"c", b"m"):
+                        out += self._flush_head()
                     self._on_alt_screen(payload)
                     if payload[-1:] in (b"t", b"n", b"c"):
                         # Terminal queries (e.g. CSI 14t pixel-size request used by
@@ -165,6 +233,7 @@ class Proxy:
                         self.cr_pending = False
                         out += raw
                         self.line_started = False
+                        self.head_done = False
                         self.rewrite_line = True
                         continue
                 if self.state == "output":
@@ -175,7 +244,12 @@ class Proxy:
                         self.pending = b""
                         out += raw
                     elif not self.line_started:
-                        self.pending += raw
+                        if self.head:
+                            # record position so a mismatch flush can
+                            # replay escapes between the held bytes
+                            self.head_escapes.append((len(self.head), raw))
+                        else:
+                            self.pending += raw
                     else:
                         out += raw
                 else:
@@ -183,23 +257,32 @@ class Proxy:
                 continue
             elif b == 0x0A:  # \n
                 if self.state == "output":
+                    if self.head:
+                        out += self._flush_head()
+                    empty_line = False
                     if self.cr_pending:
                         out += b"\r\n"  # CRLF line ending, no re-prefix
                         self.cr_pending = False
                     elif not self.line_started:
-                        # CRLF, not bare LF: the outer tty is in raw mode
-                        # (no ONLCR), so a bare LF keeps the cursor column
-                        # (after the prefix) and indents the next line's bar.
-                        out += self._prefix() + self.pending + b"\r\n"
+                        # Empty line (bare echo, trailing \n in a message,
+                        # paccache's blank separator): drop it entirely
+                        # instead of emitting a blank prefixed line. Keep
+                        # `pending` -- its escapes carry over to the next
+                        # real line so SGR state is not lost.
+                        empty_line = True
                     else:
                         out += b"\r\n"
                     self.line_started = False
+                    self.head_done = False
                     self.rewrite_line = False
-                    self.pending = b""
+                    if not empty_line:
+                        self.pending = b""
                 else:
                     out += b"\n"
                 i += 1
             elif b == 0x0D:  # \r
+                if self.state == "output" and self.head:
+                    out += self._flush_head()
                 if self.state == "output" and self.line_started:
                     self.cr_pending = True  # decide on next token
                 elif self.state == "output":
@@ -216,16 +299,21 @@ class Proxy:
                         if b != 0x20:
                             out += bytes([b])
                     elif not self.line_started:
-                        if b == 0x20:
-                            # prefix supplies the single space after the bar;
-                            # drop the line's own first leading space so all
-                            # lines align at bar + one space
-                            out += self._prefix() + self.pending
+                        if not self.head_done:
+                            # Hold line-start bytes until the
+                            # "==> finished" check decides (see _feed_head).
+                            out += self._feed_head(bytes([b]))
                         else:
-                            out += self._prefix() + self.pending + bytes([b])
-                        self.line_started = True
-                        self.rewrite_line = False
-                        self.pending = b""
+                            if b == 0x20:
+                                # prefix supplies the single space after the bar;
+                                # drop the line's own first leading space so all
+                                # lines align at bar + one space
+                                out += self._prefix() + self.pending
+                            else:
+                                out += self._prefix() + self.pending + bytes([b])
+                            self.line_started = True
+                            self.rewrite_line = False
+                            self.pending = b""
                     else:
                         out += bytes([b])
                 else:
