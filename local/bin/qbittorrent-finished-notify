@@ -3,30 +3,65 @@
 # we want (download finished). qBittorrent itself has notifications disabled
 # so I/O errors / warnings never pop up.
 #
-# Invoked by qBittorrent as:  qbittorrent-finished-notify %N
-#   %N = torrent name (may contain spaces; extra args are joined back).
+# Invoked by qBittorrent as:  qbittorrent-finished-notify %N %Z
+#   %N = torrent name (single argument, may contain spaces)
+#   %Z = torrent size in bytes
+#
+# Uses critical urgency so Plasma shows it over a fullscreen video/mpv.
+# Critical popups don't auto-expire on Plasma, so we close it explicitly
+# after 5 seconds to keep the same 4-5s on-screen time as a normal popup.
 
 set -u
 
-name="${1:-}"
-if (( $# > 1 )); then
-  name="$*"
+size_bytes=""
+if (( $# >= 2 )) && [[ "${!#}" =~ ^[0-9]+$ ]]; then
+  size_bytes="${!#}"
+  set -- "${@:1:$#-1}"
 fi
 
+name="$*"
 if [[ -n "$name" ]]; then
   message="$name"
 else
   message="A torrent has finished downloading."
 fi
 
-# Match qBittorrent's own native notification identity:
+format_size() {
+  local bytes="$1"
+  [[ "$bytes" =~ ^[0-9]+$ ]] || return 0
+  awk -v b="$bytes" 'BEGIN {
+    split("B KiB MiB GiB TiB PiB", unit, " ");
+    v = b + 0; i = 1;
+    while (v >= 1024 && i < 6) { v /= 1024; i++ }
+    if (i == 1) printf "%d %s", v, unit[i];
+    else printf "%.1f %s", v, unit[i];
+  }'
+}
+
+if [[ -n "$size_bytes" ]]; then
+  size_text="$(format_size "$size_bytes")"
+  if [[ -n "$size_text" ]]; then
+    message+=$'\n'"Size: $size_text"
+  fi
+fi
+
+# Match qBittorrent's own desktop identity:
 #   app_name=qBittorrent + desktop-entry hint org.qbittorrent.qBittorrent
-# so Plasma uses the org.qbittorrent.qBittorrent rule/popup setting and shows
-# the clean app name ("qBittorrent") instead of the raw desktop ID.
-# Normal urgency + 5s timeout so it auto-dismisses (~plasmanotifyrc 4s).
-exec notify-send \
+# so Plasma shows the clean app name ("qBittorrent") and qBittorrent icon.
+# Critical urgency = visible while a fullscreen app (mpv movie) is focused.
+id="$(notify-send \
+  --print-id \
   --app-name="qBittorrent" \
   --icon=qbittorrent \
   --hint=string:desktop-entry:org.qbittorrent.qBittorrent \
-  --expire-time=5000 \
-  -- "Download finished" "$message"
+  --urgency=critical \
+  -- "Download finished" "$message" 2>/dev/null)"
+rc=$?
+
+# Plasma keeps critical notifications on screen until dismissed/closed.
+# Close this specific notification after 5s (detached, wrapper exits now).
+if [[ "$id" =~ ^[0-9]+$ ]]; then
+  setsid -f sh -c 'sleep 5; gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications --method org.freedesktop.Notifications.CloseNotification "$1"' sh "$id" >/dev/null 2>&1
+fi
+
+exit "$rc"
