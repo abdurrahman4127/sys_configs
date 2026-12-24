@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# qBittorrent "Run on torrent finished" hook: show the only qBittorrent popup
+# we want (download finished). qBittorrent itself has notifications disabled
+# so I/O errors / warnings never pop up.
+#
+# Invoked by qBittorrent as:  qbittorrent-finished-notify "%N"
+#   %N = torrent name (may contain spaces; extra args are joined back).
+
+set -u
+
+name="${1:-}"
+if (( $# > 1 )); then
+  name="$*"
+fi
+
+if [[ -n "$name" ]]; then
+  body="Download finished: $name"
+else
+  body="Download finished"
+fi
+
+exec notify-send \
+  --app-name="org.qbittorrent.qBittorrent" \
+  --icon=qbittorrent \
+  -- "qBittorrent" "$body"
