@@ -3,7 +3,7 @@
 # we want (download finished). qBittorrent itself has notifications disabled
 # so I/O errors / warnings never pop up.
 #
-# Invoked by qBittorrent as:  qbittorrent-finished-notify "%N"
+# Invoked by qBittorrent as:  qbittorrent-finished-notify %N
 #   %N = torrent name (may contain spaces; extra args are joined back).
 
 set -u
@@ -14,12 +14,19 @@ if (( $# > 1 )); then
 fi
 
 if [[ -n "$name" ]]; then
-  body="Download finished: $name"
+  message="$name"
 else
-  body="Download finished"
+  message="A torrent has finished downloading."
 fi
 
+# Match qBittorrent's own native notification identity:
+#   app_name=qBittorrent + desktop-entry hint org.qbittorrent.qBittorrent
+# so Plasma uses the org.qbittorrent.qBittorrent rule/popup setting and shows
+# the clean app name ("qBittorrent") instead of the raw desktop ID.
+# Normal urgency + 5s timeout so it auto-dismisses (~plasmanotifyrc 4s).
 exec notify-send \
-  --app-name="org.qbittorrent.qBittorrent" \
+  --app-name="qBittorrent" \
   --icon=qbittorrent \
-  -- "qBittorrent" "$body"
+  --hint=string:desktop-entry:org.qbittorrent.qBittorrent \
+  --expire-time=5000 \
+  -- "Download finished" "$message"

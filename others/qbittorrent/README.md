@@ -14,8 +14,10 @@ or allow the whole app. So:
    silences I/O errors, warnings, "torrent added", and its finished popup.
 2. **Use qBittorrent's native "Run external program on torrent finished" hook**
    to run `~/.local/bin/qbittorrent-finished-notify "%N"` (stored as
-   `... %N`). The wrapper calls `notify-send` with qBittorrent's app identity,
-   so Plasma displays the normal finished popup.
+   `... %N`). The wrapper calls `notify-send` with app name `qBittorrent` +
+   `desktop-entry` hint `org.qbittorrent.qBittorrent`, so Plasma uses the
+   qBittorrent rule/icon and shows a clean header (`qBittorrent`), title
+   `Download finished`, body `<torrent name>`, auto-dismissing after ~4–5s.
 3. **Plasma per-app popups enabled** for `org.qbittorrent.qBittorrent`.
 
 Everything lives in the home directory (`~/.config`, `~/.local/bin`), **not**
@@ -109,8 +111,10 @@ Expected runtime behaviour (verified 2026-12-24):
 
 - **Finished download**: qBittorrent log shows
   `(N) ... Running external program. Torrent: "...". Command: .../qbittorrent-finished-notify <name>`;
-  wrapper sends D-Bus `Notify` with body `Download finished: <name>` and the
-  popup appears (tested live with a real completion).
+  wrapper sends D-Bus `Notify` with app name `qBittorrent`, summary
+  `Download finished`, body `<name>`, and desktop-entry hint
+  `org.qbittorrent.qBittorrent`; popup shows cleanly without the raw
+  `org.qbittorrent...` header and auto-dismisses ~4–5s (normal urgency).
 - **I/O error**: e.g. log shows
   `(W) ... File error alert. ... Reason: "... file_open ... Permission denied"`
   or `partfile_read ... the specified piece has not been written to the part file`,
@@ -118,12 +122,16 @@ Expected runtime behaviour (verified 2026-12-24):
   isolated qBittorrent profile, tiny torrent, read-only save dir, and
   `dbus-monitor` watching for 20s → 0 Notify calls).
 
+- Do **not** use `--urgency=critical` for tests: Plasma sets critical
+  notifications' timeout to 0, so they stay on screen until manually closed
+  (the orange bar popup).
+
 Manual check of the notification bus while an erroring torrent loops:
 
 ```bash
 timeout 15 dbus-monitor --session \
   "type='method_call',interface='org.freedesktop.Notifications',member='Notify'"
-# should show nothing for I/O errors; a finished torrent shows "Download finished: ..."
+# should show nothing for I/O errors; a finished torrent shows "Download finished" / "<name>"
 ```
 
 Note: the intentionally-kept symlink under
