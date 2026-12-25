@@ -98,15 +98,22 @@ class Proxy:
             return "mismatch"
         return "complete" if k + 1 == len(body) else "mismatch"
 
-    def _emit_head_text(self, text):
-        """Emit held line-start text with any escapes replayed at their
-        original positions (the text replacement is length-preserving)."""
-        out = self._prefix() + self.pending
-        pos = 0
+    def _emit_step(self):
+        """Emit a completed `(N/M)` as a blue/bold `[N/M]`, preserving
+        any escapes that appeared inside the held step bytes."""
+        head = self.head
+        escapes = {}
         for p, raw in self.head_escapes:
-            out += text[pos:p] + raw
-            pos = p
-        out += text[pos:]
+            escapes.setdefault(p, []).append(raw)
+        out = self._prefix() + self.pending
+        out += b"".join(escapes.get(0, ()))
+        out += b"\x1b[1;34m["
+        for idx in range(1, len(head) - 1):
+            out += b"".join(escapes.get(idx, ()))
+            out += head[idx:idx + 1]
+        out += b"".join(escapes.get(len(head) - 1, ()))
+        out += b"]\x1b[0m"
+        out += b"".join(escapes.get(len(head), ()))
         self.head = b""
         self.head_escapes = []
         self.head_done = True
@@ -114,6 +121,13 @@ class Proxy:
         self.line_started = True
         self.rewrite_line = False
         return out
+
+    def _reset_line_start(self):
+        self.line_started = False
+        self.head = b""
+        self.head_escapes = []
+        self.head_done = False
+        self.pending = b""
 
     def _feed_head(self, ch):
         """Hold the first bytes of a line to render `==> finished` as a
@@ -134,8 +148,7 @@ class Proxy:
         if step == "partial":
             return b""
         if step == "complete":
-            return self._emit_head_text(
-                b"[" + self.head[1:-1] + b"]")
+            return self._emit_step()
         head, self.head = self.head, b""
         escapes, self.head_escapes = self.head_escapes, []
         self.head_done = True
@@ -254,10 +267,11 @@ class Proxy:
                     if self.head:
                         out += self._flush_head()
                     if self.cr_pending and self.state == "output" and self.line_started:
-                        # \r was a redraw, not CRLF: replay it + prefix first
-                        out += b"\r" + self._prefix() + b"\x1b[K"
+                        # \r was a redraw, not CRLF: clear the old line
+                        # and treat the next bytes as a fresh line start.
+                        out += b"\r\x1b[K"
                         self.cr_pending = False
-                        self.pending = b""
+                        self._reset_line_start()
                     out += raw
                     self._on_osc133(payload)
                     if payload[:1] in (b"A", b"C", b"D"):
@@ -290,12 +304,13 @@ class Proxy:
                         continue
                 if self.state == "output":
                     if self.cr_pending:
-                        # redraw after \r: re-emit \r + prefix, then this seq
-                        out += b"\r" + self._prefix() + b"\x1b[K"
+                        # redraw after \r: clear the old line and treat this
+                        # sequence as part of a fresh line start (held in
+                        # pending so it is replayed after the new prefix).
+                        out += b"\r\x1b[K"
                         self.cr_pending = False
-                        self.pending = b""
-                        out += raw
-                    elif not self.line_started:
+                        self._reset_line_start()
+                    if not self.line_started:
                         if self.head:
                             # record position so a mismatch flush can
                             # replay escapes between the held bytes
@@ -345,15 +360,15 @@ class Proxy:
             else:
                 if self.state == "output":
                     if self.cr_pending:
-                        out += b"\r" + self._prefix() + b"\x1b[K"
+                        # redraw after \r: clear the old line, then process
+                        # this byte as the first byte of the fresh line.
+                        out += b"\r\x1b[K"
                         self.cr_pending = False
-                        self.pending = b""
-                        if b != 0x20:
-                            out += bytes([b])
-                    elif not self.line_started:
+                        self._reset_line_start()
+                    if not self.line_started:
                         if not self.head_done:
                             # Hold line-start bytes until the
-                            # "==> finished" check decides (see _feed_head).
+                            # finished/step checks decide (see _feed_head).
                             out += self._feed_head(bytes([b]))
                         else:
                             if b == 0x20:
