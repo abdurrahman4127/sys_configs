@@ -70,9 +70,55 @@ class Proxy:
         self.rewrite_line = False
         return out
 
+    @staticmethod
+    def _step_state(head):
+        """Classify a held line start as a partial/complete `(N/M)`
+        step counter, or a mismatch."""
+        if not head.startswith(b"("):
+            return "mismatch"
+        body = head[1:]
+        i = 0
+        while i < len(body) and body[i:i + 1].isdigit():
+            i += 1
+        if i == 0:
+            return "partial" if not body else "mismatch"
+        if i == len(body):
+            return "partial"
+        if body[i:i + 1] != b"/":
+            return "mismatch"
+        j = i + 1
+        k = j
+        while k < len(body) and body[k:k + 1].isdigit():
+            k += 1
+        if k == j:
+            return "partial" if k == len(body) else "mismatch"
+        if k == len(body):
+            return "partial"
+        if body[k:k + 1] != b")":
+            return "mismatch"
+        return "complete" if k + 1 == len(body) else "mismatch"
+
+    def _emit_head_text(self, text):
+        """Emit held line-start text with any escapes replayed at their
+        original positions (the text replacement is length-preserving)."""
+        out = self._prefix() + self.pending
+        pos = 0
+        for p, raw in self.head_escapes:
+            out += text[pos:p] + raw
+            pos = p
+        out += text[pos:]
+        self.head = b""
+        self.head_escapes = []
+        self.head_done = True
+        self.pending = b""
+        self.line_started = True
+        self.rewrite_line = False
+        return out
+
     def _feed_head(self, ch):
-        """Hold the first bytes of a line until the '==> finished' check
-        decides: transform on match, flush verbatim on mismatch."""
+        """Hold the first bytes of a line to render `==> finished` as a
+        green tick and `(N/M)` step counters as `[N/M]`; flush verbatim
+        on mismatch."""
         self.head += ch
         if self._FINISHED_PREFIX.startswith(self.head):
             if self.head != self._FINISHED_PREFIX:
@@ -84,6 +130,12 @@ class Proxy:
             self.line_started = True
             self.rewrite_line = False
             return self._prefix() + self._FINISHED_TICK
+        step = self._step_state(self.head)
+        if step == "partial":
+            return b""
+        if step == "complete":
+            return self._emit_head_text(
+                b"[" + self.head[1:-1] + b"]")
         head, self.head = self.head, b""
         escapes, self.head_escapes = self.head_escapes, []
         self.head_done = True
